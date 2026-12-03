@@ -13,6 +13,7 @@ ICONS = {
     "bug": '<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>',
     "users": '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     "chart": '<line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>',
+    "chart-report": '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
     "settings": '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
     "database": '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
     "bell": '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
@@ -116,13 +117,13 @@ def priority_badge(value):
 _DASH = ("dashboard", "Dashboard", "grid", "dashboard")
 _PROJECTS = ("projects", "Projects", "folder", "project_list")
 _ISSUES = ("issues", "Issues", "bug", "issue_list")
-_REPORTS = ("reports", "Reports", "chart", "reports")
+_REPORTS = ("reports", "Reports", "chart-report", "reports")
 _ANALYTICS = ("analytics", "Analytics", "chart", "analytics")
 _GITHUB = ("github", "GitHub", "github", "github")
 _CICD = ("cicd", "CI/CD", "infinity", "cicd")
 NAV = {
-    "admin": [_DASH, _PROJECTS, _ISSUES, _ANALYTICS, ("users", "Users", "users", "user_list"), _REPORTS, _GITHUB, _CICD,
-              ("settings", "Settings", "settings", "settings"), ("database", "Database", "database", "database")],
+    "admin": [_DASH, _PROJECTS, _ISSUES, _ANALYTICS, _REPORTS, _GITHUB, _CICD,
+               ("users", "Users", "users", "user_list"), ("database", "Database", "database", "database"), ("settings", "Settings", "settings", "settings")],
     "project_manager": [_DASH, _PROJECTS, _ISSUES, _ANALYTICS, ("sprints", "Sprints", "layers", "sprint_list"), _REPORTS, _GITHUB, _CICD],
     "developer": [_DASH, ("my_issues", "My Issues", "bug", "my_issues"), _PROJECTS,
                   ("comments", "Comments", "message", "comment_list")],

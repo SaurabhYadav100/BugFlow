@@ -20,7 +20,7 @@ IN_PROGRESS_VALUES = ["in_progress", "in progress", "in-progress", "inprogress"]
 RESOLVED_VALUES = ["resolved", "closed", "done", "fixed"]
 SEVERITIES = ["critical", "high", "medium", "low"]
 ALLOWED_ROLES = {"admin", "project_manager"}
-ISSUE_LIST_URL_NAMES = ["issue-list", "issue_list", "issues", "issues:list"]
+ISSUE_LIST_URL_NAMES = ["issue-list", "issue_list"]
 # ---------------------------------------------------------------------------
 
 

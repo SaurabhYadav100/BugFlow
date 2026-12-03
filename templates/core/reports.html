@@ -5,8 +5,19 @@
 <form class="card shadow-sm mb-3" method="get"><div class="card-body row g-3 align-items-end">
   <div class="col-md-6 col-xl-4"><label class="form-label fw-semibold small" for="rtype">Select Report Type</label>
     <select class="form-select" id="rtype" name="type">{% for k, label in report_types %}<option value="{{ k }}" {% if k == rtype %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-md-4 col-xl-3" id="monthBox" {% if not is_monthly %}hidden{% endif %}><label class="form-label fw-semibold small" for="month">Month</label>
+    <input class="form-control" type="month" id="month" name="month" value="{{ month_value }}" max="{{ max_month }}"></div>
   <div class="col-auto"><button class="btn btn-primary px-4" type="submit">Generate</button></div>
 </div></form>
+
+{% if is_monthly %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Issues created in {{ month_label }}</div><div class="fs-2 fw-bold lh-1 mt-1">{{ monthly.created }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Resolved or closed</div><div class="fs-2 fw-bold lh-1 mt-1 text-success">{{ monthly.resolved }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Still unresolved</div><div class="fs-2 fw-bold lh-1 mt-1 text-warning">{{ monthly.unresolved }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="small text-body-secondary">Resolution rate</div><div class="fs-2 fw-bold lh-1 mt-1 text-primary">{{ monthly.rate }}%</div></div></div></div>
+</div>
+{% endif %}
 
 <div class="row g-3">
   <div class="col-lg-6"><div class="card shadow-sm h-100"><div class="card-body">
@@ -24,7 +35,7 @@
 
 <div class="card shadow-sm mt-3"><div class="card-body">
   <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h6 mb-0">Report Details &middot; {{ report_title }}</h2>
-    <a class="btn btn-primary btn-sm" href="{% url 'report_export' %}?type={{ rtype }}">{% icon "download" 14 %} Export PDF</a></div>
+    <a class="btn btn-primary btn-sm" href="{% url 'report_export' %}?type={{ rtype }}{% if is_monthly %}&month={{ month_value }}{% endif %}">{% icon "download" 14 %} Export PDF</a></div>
   <div class="table-responsive"><table class="table table-hover align-middle mb-0">
     <thead class="table-light"><tr><th>ID</th><th>Title</th><th>Type</th><th>Priority</th><th>Status</th><th>Assigned To</th><th>Created Date</th></tr></thead>
     <tbody>{% for i in rows %}<tr>
@@ -35,4 +46,13 @@
   </table></div>
   {% if more %}<p class="small text-body-secondary mt-3 mb-0">Showing the first 25 of {{ total }} issues. Export the PDF for the full list.</p>{% endif %}
 </div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var select = document.getElementById("rtype"), box = document.getElementById("monthBox");
+    select.addEventListener("change", function () { box.hidden = select.value !== "monthly"; });
+  })();
+</script>
 {% endblock %}

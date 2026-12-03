@@ -31,6 +31,9 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+
+    #Response Time
+    'issues.middleware.ResponseTimeMiddleware',
 ]
 
 ROOT_URLCONF = "config.urls"

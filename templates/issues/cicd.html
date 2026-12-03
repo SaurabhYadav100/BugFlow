@@ -165,11 +165,11 @@
             </div>
             <div class="flex-grow-1">
               {% for t in tests %}
-                <div class="t-row">
+                <!--div class="t-row">
                   {% if t.passed %}<span class="t-pass">{% icon "check-circle" 20 %}</span>{% else %}<span class="t-fail">{% icon "x-circle" 20 %}</span>{% endif %}
                   <span>{{ t.name }}</span>
                   <span class="{% if t.passed %}t-pass{% else %}t-fail{% endif %}">&ndash; {% if t.passed %}Passed{% else %}Failed{% endif %}</span>
-                </div>
+                </div-->
               {% endfor %}
             </div>
           </div>
@@ -193,7 +193,7 @@
         <div class="d-flex align-items-center gap-3 pe-3">
           <span style="color:#2563eb">{% icon "bug" 34 %}</span>
           <div>
-            <div class="fw-bold fs-5" style="color:#2563eb">{{ issue_info.display_id }}</div>
+            <div class="fw-bold fs-5" style="color:#2563eb"><a href="{% url 'issue_detail' issue_info.obj.pk %}" class="text-decoration-none">{{ issue_info.display_id }}</a></div>
             <div class="text-muted">{{ issue_info.obj.title }}</div>
           </div>
         </div>

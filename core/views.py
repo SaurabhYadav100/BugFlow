@@ -13,6 +13,8 @@ from core.mixins import AdminRequiredMixin, PageMixin, UserPropMixin
 from issues.models import Issue
 from projects.models import Project
 
+from datetime import datetime, timedelta
+
 STATUS_COLORS = {
     "open": "#ef4444", "in_progress": "#f5a623", "testing": "#8b5cf6", "resolved": "#16a34a", "closed": "#64748b",
 }
@@ -122,24 +124,62 @@ class DashboardView(PageMixin, TemplateView):
             )
         return ctx
 
-
 # ---------------- reports ----------------
 REPORT_TYPES = {
     "summary": ("Issue Summary Report", lambda qs: qs),
     "open": ("Open Issues Report", lambda qs: qs.filter(status="open")),
     "resolved": ("Resolved Issues Report", lambda qs: qs.filter(status__in=["resolved", "closed"])),
     "high": ("High Priority Report", lambda qs: qs.filter(priority__in=["high", "critical"])),
+    "monthly": ("Monthly Report", lambda qs: qs),  # the month filter is applied in report_queryset
 }
+MONTHLY_ROLES = {"admin", "project_manager"}  # only these roles may use the Monthly Report
 
 
-def report_queryset(user, report_type):
+def available_report_types(user):
+    """Report types a user may choose. The Monthly Report is for Admin and Project Manager only."""
+    return [(k, v[0]) for k, v in REPORT_TYPES.items() if k != "monthly" or user.role_key in MONTHLY_ROLES]
+
+
+def resolve_report_type(user, value):
+    """The requested report type if this user may use it, otherwise the summary report."""
+    return value if value in dict(available_report_types(user)) else "summary"
+
+
+def parse_month(value):
+    """'2026-11' -> date(2026, 11, 1). Invalid or future values give the current month."""
+    current = timezone.localdate().replace(day=1)
+    try:
+        month = datetime.strptime(value or "", "%Y-%m").date()
+    except ValueError:
+        return current
+    return min(month, current)
+
+
+def month_bounds(month):
+    """(start of the month, start of the next month) as datetimes for filtering created_at."""
+    following = (month + timedelta(days=32)).replace(day=1)
+
+    def edge(day):
+        value = datetime.combine(day, datetime.min.time())
+        return timezone.make_aware(value) if settings.USE_TZ else value
+
+    return edge(month), edge(following)
+
+
+def report_queryset(user, report_type, month=None):
     """What a user may report on: Admin everything, PM their projects, Tester what they reported."""
+    if report_type == "monthly" and user.role_key not in MONTHLY_ROLES:
+        report_type = "summary"
     qs = Issue.objects.select_related("project", "assignee")
     if user.role_key == "project_manager":
         qs = qs.filter(project__manager=user)
     elif user.role_key == "tester":
         qs = qs.filter(reporter=user)
-    return REPORT_TYPES.get(report_type, REPORT_TYPES["summary"])[1](qs)
+    qs = REPORT_TYPES.get(report_type, REPORT_TYPES["summary"])[1](qs)
+    if report_type == "monthly":
+        start, end = month_bounds(month or timezone.localdate().replace(day=1))
+        qs = qs.filter(created_at__gte=start, created_at__lt=end)
+    return qs
 
 
 class ReportsView(UserPropMixin, PageMixin, TemplateView):
@@ -150,20 +190,32 @@ class ReportsView(UserPropMixin, PageMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        rtype = self.request.GET.get("type", "summary")
-        if rtype not in REPORT_TYPES:
-            rtype = "summary"
-        qs = report_queryset(self.request.user, rtype)
+        user = self.request.user
+        rtype = resolve_report_type(user, self.request.GET.get("type", "summary"))
+        month = parse_month(self.request.GET.get("month"))
+        is_monthly = rtype == "monthly"
+        qs = report_queryset(user, rtype, month)
+        total = qs.count()
         by_type = [t for t in distribution(qs, "issue_type", Issue.IssueType.choices, TYPE_COLORS)]
         by_status = distribution(qs, "status", Issue.Status.choices, STATUS_COLORS)
         top = max([s["count"] for s in by_status] or [0]) or 1
         for s in by_status:
             s["height"] = round(s["count"] * 100 / top)
+        title = REPORT_TYPES[rtype][0]
         ctx.update(
-            report_types=[(k, v[0]) for k, v in REPORT_TYPES.items()], rtype=rtype, report_title=REPORT_TYPES[rtype][0],
-            total=qs.count(), by_type=by_type, donut=conic(by_type), by_status=by_status,
-            rows=qs[:25], more=max(qs.count() - 25, 0),
+            report_types=available_report_types(user), rtype=rtype,
+            report_title=f"{title} - {month:%B %Y}" if is_monthly else title,
+            is_monthly=is_monthly, month_value=f"{month:%Y-%m}", month_label=f"{month:%B %Y}",
+            max_month=f"{timezone.localdate():%Y-%m}",
+            total=total, by_type=by_type, donut=conic(by_type), by_status=by_status,
+            rows=qs[:25], more=max(total - 25, 0),
         )
+        if is_monthly:
+            resolved = qs.filter(status__in=["resolved", "closed"]).count()
+            ctx["monthly"] = {
+                "created": total, "resolved": resolved, "unresolved": total - resolved,
+                "rate": round(resolved * 100 / total) if total else 0,
+            }
         return ctx
 
 
@@ -175,13 +227,15 @@ def report_export(request):
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-    rtype = request.GET.get("type", "summary")
-    rtype = rtype if rtype in REPORT_TYPES else "summary"
-    title = REPORT_TYPES[rtype][0]
-    qs = report_queryset(request.user, rtype)
+    rtype = resolve_report_type(request.user, request.GET.get("type", "summary"))
+    month = parse_month(request.GET.get("month"))
+    is_monthly = rtype == "monthly"
+    title = REPORT_TYPES[rtype][0] + (f" - {month:%B %Y}" if is_monthly else "")
+    filename = f"bugflow-monthly-report-{month:%Y-%m}.pdf" if is_monthly else f"bugflow-{rtype}-report.pdf"
+    qs = report_queryset(request.user, rtype, month)
 
     response = HttpResponse(content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="bugflow-{rtype}-report.pdf"'
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
     doc = SimpleDocTemplate(response, pagesize=landscape(A4), leftMargin=28, rightMargin=28, topMargin=28, bottomMargin=28,
                             title=f"BugFlow - {title}")
     styles = getSampleStyleSheet()

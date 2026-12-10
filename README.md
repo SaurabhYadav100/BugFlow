@@ -1,8 +1,8 @@
 # BugFlow – Intelligent Software Defect Tracking System with Resolution Assistance
 
-BugFlow is a Python-based web application designed to help software development teams track, manage, and monitor software defects throughout the development lifecycle.   
+BugFlow is a Python-based Full-Stack web application build to help software development teams track, manage, and monitor software defects throughout the development lifecycle.   
 This project determine by Infosys during internship.  
-It is Python-based Full-Stack web application.
+
 
 ## Features
 
